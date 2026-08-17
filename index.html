@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Othaya Mashinani Polls</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f6f8;color:#17202a}
+.container{max-width:720px;margin:40px auto;padding:20px}
+.card{background:#fff;border-radius:18px;padding:30px;box-shadow:0 8px 30px rgba(0,0,0,.09)}
+.header{text-align:center;border-bottom:1px solid #eee;padding-bottom:22px;margin-bottom:24px}
+h1{margin:0 0 8px;font-size:30px}.subtitle{color:#667085;font-size:15px}
+.question{font-size:20px;font-weight:700;margin:22px 0}
+.option{display:flex;align-items:center;gap:12px;border:1px solid #d9dee5;border-radius:12px;padding:15px;margin:12px 0;cursor:pointer;transition:.2s}
+.option:hover{background:#f8fafc;border-color:#98a2b3}.option input{width:19px;height:19px}
+button{width:100%;border:0;border-radius:12px;padding:15px;background:#166534;color:#fff;font-size:17px;font-weight:700;cursor:pointer;margin-top:18px}
+button:hover{background:#14532d}.notice{font-size:13px;color:#667085;text-align:center;margin-top:14px}
+#results{display:none;margin-top:28px}.result{margin:16px 0}.result-name{display:flex;justify-content:space-between;font-weight:700;margin-bottom:7px}
+.bar{height:14px;background:#e5e7eb;border-radius:99px;overflow:hidden}.fill{height:100%;background:#166534;width:0%;transition:width .5s}
+.total{text-align:center;color:#667085;margin-top:18px}
+.reset{background:#475467;margin-top:10px}
+.success{background:#ecfdf3;color:#027a48;padding:12px;border-radius:10px;text-align:center;margin-top:15px;display:none}
+@media(max-width:600px){.container{margin:10px auto;padding:10px}.card{padding:22px}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="card">
+<div class="header">
+<h1>Othaya Mashinani Polls</h1>
+<div class="subtitle">DCP Party Nominations – Othaya MP</div>
+</div>
+
+<div id="poll">
+<div class="question">Who do you prefer as the DCP candidate for Member of Parliament, Othaya Constituency?</div>
+
+<label class="option"><input type="radio" name="candidate" value="Wakili Patrick Ng’ujiri"> <span>Wakili Patrick Ng’ujiri</span></label>
+<label class="option"><input type="radio" name="candidate" value="Antony Gitonga"> <span>Antony Gitonga</span></label>
+<label class="option"><input type="radio" name="candidate" value="Endmord Gathiru"> <span>Endmord Gathiru</span></label>
+<label class="option"><input type="radio" name="candidate" value="John Theuri"> <span>John Theuri</span></label>
+
+<button onclick="vote()">Submit Vote</button>
+<div class="notice">Select one candidate before submitting.</div>
+<div id="success" class="success">Your vote has been recorded on this device.</div>
+</div>
+
+<div id="results">
+<h2>Poll Results</h2>
+<div id="resultList"></div>
+<div class="total" id="totalVotes"></div>
+<button class="reset" onclick="resetVotes()">Reset Local Results</button>
+</div>
+</div>
+</div>
+
+<script>
+const candidates = [
+  "Wakili Patrick Ng’ujiri",
+  "Antony Gitonga",
+  "Endmord Gathiru",
+  "John Theuri"
+];
+
+const key = "othaya_mashinani_votes_v1";
+const votedKey = "othaya_mashinani_has_voted_v1";
+
+function getVotes(){
+  try { return JSON.parse(localStorage.getItem(key)) || {}; }
+  catch(e){ return {}; }
+}
+
+function vote(){
+  if(localStorage.getItem(votedKey)){
+    alert("A vote has already been submitted from this browser.");
+    showResults();
+    return;
+  }
+  const selected = document.querySelector('input[name="candidate"]:checked');
+  if(!selected){ alert("Please select a candidate."); return; }
+
+  const votes = getVotes();
+  candidates.forEach(c => { if(typeof votes[c] !== "number") votes[c] = 0; });
+  votes[selected.value]++;
+  localStorage.setItem(key, JSON.stringify(votes));
+  localStorage.setItem(votedKey, "1");
+
+  document.getElementById("success").style.display = "block";
+  showResults();
+}
+
+function showResults(){
+  const votes = getVotes();
+  candidates.forEach(c => { if(typeof votes[c] !== "number") votes[c] = 0; });
+  const total = candidates.reduce((sum,c)=>sum+votes[c],0);
+
+  document.getElementById("resultList").innerHTML = candidates.map(c=>{
+    const pct = total ? (votes[c]/total*100) : 0;
+    return `<div class="result">
+      <div class="result-name"><span>${c}</span><span>${votes[c]} (${pct.toFixed(1)}%)</span></div>
+      <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("totalVotes").textContent = `Total votes recorded on this device: ${total}`;
+  document.getElementById("results").style.display = "block";
+}
+
+function resetVotes(){
+  if(confirm("Reset the results stored on this browser?")){
+    localStorage.removeItem(key);
+    localStorage.removeItem(votedKey);
+    location.reload();
+  }
+}
+
+showResults();
+</script>
+</body>
+</html>
